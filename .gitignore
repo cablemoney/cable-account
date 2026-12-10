@@ -7,3 +7,4 @@ demo-output/
 .env
 .env.*
 !.env.example
+/packages/smart-accounts/signer/target/

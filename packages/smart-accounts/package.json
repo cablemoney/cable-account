@@ -1,0 +1,22 @@
+{
+  "name": "@cable/smart-accounts-research",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test --test-isolation=none sdk/*.test.ts",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.ts",
+    "inventory": "node --disable-warning=ExperimentalWarning scripts/inventory.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.57.14"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "@types/node": "24.13.3"
+  }
+}
