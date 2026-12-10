@@ -1,0 +1,38 @@
+name: Smart accounts
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/smart-accounts
+
+jobs:
+  local-research:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: packages/smart-accounts/package-lock.json
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf
+        with:
+          version: v1.7.1
+      - run: ./scripts/install-dependencies.sh
+      - run: npm ci
+      - run: rustup toolchain install 1.95.0 --profile minimal
+      - run: cargo +1.95.0 build --manifest-path signer/Cargo.toml --release --locked
+      - run: npm run typecheck
+      - run: npm test
+      - run: forge fmt --check
+      - run: forge test -vv
+      - run: FOUNDRY_PROFILE=128s-q18 forge test -vv
+      - run: FOUNDRY_PROFILE=128s-q20 forge test -vv
+      - run: npm run demo
+      - run: npm run inventory

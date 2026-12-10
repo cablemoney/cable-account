@@ -22,3 +22,34 @@ remappings = [
 
 [fuzz]
 runs = 256
+
+[profile.demo]
+test = "integration"
+chain_id = 31337
+gas_limit = "18446744073709551615"
+
+[profile.128s-q18]
+test = "experimental"
+out = "out/128s-q18"
+cache_path = "cache/128s-q18"
+remappings = [
+  "@openzeppelin/contracts/=vendor/openzeppelin-contracts/contracts/",
+  "account-abstraction/=vendor/account-abstraction/contracts/",
+  "forge-std/=vendor/forge-std/src/",
+  "quip/=vendor/hashsigs-solidity/",
+  "shrincs-profile/=vendor/hashsigs-solidity/contracts/profiles/128s-q18/",
+  "shrincs-hash/=vendor/hashsigs-solidity/contracts/hash/keccak/"
+]
+
+[profile.128s-q20]
+test = "experimental"
+out = "out/128s-q20"
+cache_path = "cache/128s-q20"
+remappings = [
+  "@openzeppelin/contracts/=vendor/openzeppelin-contracts/contracts/",
+  "account-abstraction/=vendor/account-abstraction/contracts/",
+  "forge-std/=vendor/forge-std/src/",
+  "quip/=vendor/hashsigs-solidity/",
+  "shrincs-profile/=vendor/hashsigs-solidity/contracts/profiles/128s-q20/",
+  "shrincs-hash/=vendor/hashsigs-solidity/contracts/hash/keccak/"
+]

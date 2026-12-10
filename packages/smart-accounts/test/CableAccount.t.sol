@@ -2,13 +2,13 @@
 pragma solidity 0.8.36;
 
 import {Test} from "forge-std/Test.sol";
-import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {Account as OZAccount} from "@openzeppelin/contracts/account/Account.sol";
 import {IEntryPoint as OZEntryPoint} from "@openzeppelin/contracts/interfaces/draft-IERC4337.sol";
 import {EntryPoint} from "account-abstraction/core/EntryPoint.sol";
 import {IEntryPoint} from "account-abstraction/interfaces/IEntryPoint.sol";
 import {PackedUserOperation} from "account-abstraction/interfaces/PackedUserOperation.sol";
 import {SHRINCS} from "quip/contracts/SHRINCS.sol";
+import {TestToken} from "./support/TestToken.sol";
 import {CableAccount} from "../src/CableAccount.sol";
 import {CableAccountFactory} from "../src/CableAccountFactory.sol";
 
@@ -22,16 +22,6 @@ contract TestVerifier {
         return sig.randomizer == digest && bytes32(bundle.publicKeyCommitment) == bytes32(key)
             ? this.verify.selector
             : bytes4(0xffffffff);
-    }
-}
-
-contract TestToken is ERC20 {
-    constructor() ERC20("Local Test Token", "LOCAL") {
-        _mint(msg.sender, 100 ether);
-    }
-
-    function fail() external pure {
-        revert("call deliberately reverted");
     }
 }
 
@@ -209,6 +199,65 @@ contract CableAccountTest is Test {
         op.signature[8] = 0x01; // Prior epoch.
         _expectFailedOp(op);
         _submit(_sign(_spend(1 ether), 3, 3));
+    }
+
+    function testChainAccountAndEntryPointDomainsRejectReplays() public {
+        PackedUserOperation memory signed = _sign(_spend(1 ether), 1, 1);
+        uint256 chain = vm.getChainId();
+        vm.chainId(chain + 1);
+        _expectFailedOp(signed);
+        vm.chainId(chain);
+
+        EntryPoint differentEntryPoint = new EntryPoint();
+        PackedUserOperation[] memory bundle = new PackedUserOperation[](1);
+        bundle[0] = abi.decode(abi.encode(signed), (PackedUserOperation));
+        vm.expectPartialRevert(IEntryPoint.FailedOp.selector);
+        differentEntryPoint.handleOps(bundle, payable(RECIPIENT));
+
+        bytes32 alternateSalt = keccak256("isolated account");
+        address alternate = factory.predict(alternateSalt, initialKeys);
+        bundle[0].sender = alternate;
+        bundle[0].initCode =
+            abi.encodePacked(address(factory), abi.encodeCall(factory.createAccount, (alternateSalt, initialKeys)));
+        vm.deal(alternate, 10 ether);
+        _expectFailedOp(bundle[0]);
+        assertEq(alternate.code.length, 0);
+        _submit(signed);
+        assertEq(token.balanceOf(RECIPIENT), 1 ether);
+    }
+
+    function testBundleExecutionRechecksEpochAfterRotation() public {
+        _submit(_sign(_spend(1 ether), 1, 1));
+        CableAccount.RoleKeys[3] memory next = initialKeys;
+        next[2].statelessRoot = keccak256("replacement recovery root");
+        PackedUserOperation[] memory bundle = new PackedUserOperation[](2);
+        bundle[0] = _sign(_operation(abi.encodeCall(account.rotate, (1, next))), 2, 2);
+        bundle[1] = _spend(1 ether);
+        ++bundle[1].nonce;
+        bundle[1] = _sign(bundle[1], 3, 3);
+        entryPoint.handleOps(bundle, payable(RECIPIENT));
+        assertEq(account.epoch(), 2);
+        assertEq(token.balanceOf(RECIPIENT), 1 ether);
+        assertEq(account.lastLeaf(initialKeys[0].statefulKeyId), 3);
+    }
+
+    function testFuzzOnlyIncreasingDistinctProofPairsSpend(uint8 firstLeaf, uint8 nextLeaf, bool duplicate) public {
+        uint32 accepted = uint32(bound(firstLeaf, 1, 16));
+        uint32 candidate = uint32(bound(nextLeaf, 1, 17));
+        _submit(_sign(_spend(1 ether), accepted, accepted));
+        PackedUserOperation memory op = _sign(_spend(1 ether), candidate, candidate);
+        if (duplicate) op.signature[9] = 0x01;
+        if (duplicate || candidate <= accepted || candidate > 16) {
+            _expectFailedOp(op);
+            assertEq(account.lastLeaf(initialKeys[0].statefulKeyId), accepted);
+            assertEq(account.lastLeaf(initialKeys[1].statefulKeyId), accepted);
+            assertEq(token.balanceOf(RECIPIENT), 1 ether);
+        } else {
+            _submit(op);
+            assertEq(account.lastLeaf(initialKeys[0].statefulKeyId), candidate);
+            assertEq(account.lastLeaf(initialKeys[1].statefulKeyId), candidate);
+            assertEq(token.balanceOf(RECIPIENT), 2 ether);
+        }
     }
 
     function testInsufficientPrefundRollsBackDeployment() public {
