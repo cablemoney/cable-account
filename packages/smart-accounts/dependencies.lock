@@ -1,0 +1,5 @@
+openzeppelin-contracts https://github.com/OpenZeppelin/openzeppelin-contracts.git c64a1edb67b6e3f4a15cca8909c9482ad33a02b0
+account-abstraction https://github.com/eth-infinitism/account-abstraction.git 4cbc06072cdc19fd60f285c5997f4f7f57a588de
+forge-std https://github.com/foundry-rs/forge-std.git 15b2df92a05d4d2f76a06653872fefb287e0e01c
+hashsigs-solidity https://github.com/QuipNetwork/hashsigs-solidity.git 0e89278f573a29f8341e1f5697ea73e0f8988d51
+hashsigs-rs https://github.com/QuipNetwork/hashsigs-rs.git 2aee878ffbe50e43779f0f5b1e2a0af7388a8eee
