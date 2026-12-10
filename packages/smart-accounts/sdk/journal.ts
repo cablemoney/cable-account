@@ -112,9 +112,11 @@ export class LeafJournal {
   disable(keyId: Hex): void {
     keyId = requireHex(keyId, 32);
     this.#transaction(() => {
-      if (this.#db.prepare("UPDATE keys SET disabled = 1 WHERE key_id = ?").run(keyId).changes !== 1) {
-        throw new Error("Unknown key");
-      }
+      const key = this.#db.prepare("SELECT disabled FROM keys WHERE key_id = ?").get(keyId);
+      if (key?.disabled === 1) return;
+      const current = this.#checkAnchor(keyId);
+      this.#db.prepare("UPDATE keys SET disabled = 1, high_water = ? WHERE key_id = ?").run(current + 1, keyId);
+      this.#anchor.advance(keyId, current, current + 1);
     });
   }
 

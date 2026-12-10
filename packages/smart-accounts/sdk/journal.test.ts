@@ -116,3 +116,23 @@ test("journal refuses exhaustion, disabled keys and unsafe provisioning", async 
     journal.close();
   }
 });
+
+test("restoring a snapshot cannot undo disabling an operational key", async t => {
+  const f = fixture(t);
+  const backup = join(f.directory, "before-disable.sqlite");
+  let journal = f.open();
+  try {
+    journal.provision(key);
+    journal.close();
+    copyFileSync(f.path, backup);
+    journal = f.open();
+    journal.disable(key);
+    journal.disable(key);
+    journal.close();
+    copyFileSync(backup, f.path);
+    journal = f.open();
+    await assert.rejects(journal.sign(key, word(1), async () => assert.fail("signed with disabled key"), check), /Uncertain/);
+  } finally {
+    journal.close();
+  }
+});

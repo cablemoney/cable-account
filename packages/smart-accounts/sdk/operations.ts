@@ -3,13 +3,13 @@ import {
   keccak256, parseAbiParameters, size, sliceHex, stringToHex,
 } from "viem";
 import type { Address, Hex } from "viem";
-import { getUserOperationHash, toPackedUserOperation } from "viem/account-abstraction";
+import { entryPoint08Abi, getUserOperationHash, toPackedUserOperation } from "viem/account-abstraction";
 import type { UserOperation } from "viem/account-abstraction";
 import { matchStatefulProof, secretForMode } from "./keys.ts";
 import type { RoleSecrets, SignerBackend } from "./keys.ts";
 import type { LeafJournal } from "./journal.ts";
 import {
-  accountAbi, encodeEnvelope, factoryData, requireHex, validateDescriptor, validateRoles,
+  accountAbi, decodeEnvelope, encodeEnvelope, factoryData, requireHex, validateDescriptor, validateRoles,
 } from "./protocol.ts";
 import type { Descriptor, Mode, Proof, Role, Roles } from "./protocol.ts";
 
@@ -215,6 +215,21 @@ export function canonicalMempoolLimits(operation: Operation): { bytes: number; i
   if (bytes > 8192) issues.push("Packed UserOperation exceeds 8192 bytes");
   if (operation.verificationGasLimit >= 500_000n) issues.push("Verification gas limit must be below 500000");
   return { bytes, issues };
+}
+
+export function directEntryPointTransaction(
+  descriptor: Descriptor, operation: Operation, beneficiary: Address,
+): { to: Address; data: Hex } {
+  descriptor = validateDescriptor(descriptor);
+  if (getAddress(operation.sender) !== descriptor.address) throw new Error("Unexpected operation sender");
+  if (BigInt(getAddress(beneficiary)) === 0n) throw new Error("EntryPoint beneficiary is required");
+  decodeEnvelope(operation.signature);
+  return {
+    to: descriptor.entryPoint,
+    data: encodeFunctionData({
+      abi: entryPoint08Abi, functionName: "handleOps", args: [[toPackedUserOperation(operation)], beneficiary],
+    }),
+  };
 }
 
 export async function submitToBundler(
