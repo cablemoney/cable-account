@@ -22,7 +22,7 @@ The demo uses TypeScript for derivation, UserOperation construction and co-signi
 
 `npm run demo` saves a public `demo-output/descriptor.json`. `npm run inventory` generates 100 descriptors twice from the same demo seed convention and verifies that the two exports match. It saves `demo-output/inventory.json` and exercises idempotent resolver allocation and exhaustion. Each demo run uses temporary SQLite databases and removes them at exit. Keep real role roots in independent security domains. The demo roots are public.
 
-The SDK's `submitToBundler` method accepts a caller-provided ERC-7769 transport and checks canonical size and gas limits. The tested first spend needs more than the canonical verification-gas limit. The recovery operations exceed both the size and gas limits. The demo includes those transactions through direct EntryPoint submission. The SDK builds the same permissionless, self-funded transaction with `directEntryPointTransaction`. See the [benchmarks](docs/benchmarks.md).
+The SDK's `submitToBundler` method accepts a caller-provided ERC-7769 transport and checks canonical size and gas limits. The tested first spend needs more than the canonical verification-gas limit. The recovery operations exceed both the size and gas limits. The demo includes those transactions through direct EntryPoint submission. The SDK builds the same self-funded call data with `directEntryPointTransaction`. Public inclusion of the largest recovery operations remains unverified. See the [benchmarks](docs/benchmarks.md).
 
 ## Experimental verifier measurements
 
